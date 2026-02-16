@@ -4,7 +4,6 @@ from enum import Enum
 from typing import Optional, Generic, TypeVar, List
 from datetime import datetime, date
 from pydantic import BaseModel, Field, field_validator
-from bson import ObjectId
 
 
 class VehicleType(str, Enum):
@@ -32,6 +31,186 @@ class FuelType(str, Enum):
     ELECTRIC = "ELECTRIC"
 
 
+class DriverStatus(str, Enum):
+    """Driver status enumeration"""
+
+    ACTIVE = "active"
+    INACTIVE = "inactive"
+    SUSPENDED = "suspended"
+
+
+class AssignmentStatus(str, Enum):
+    """Assignment status enumeration"""
+
+    ACTIVE = "active"
+    COMPLETED = "completed"
+    CANCELLED = "cancelled"
+
+
+# ========================= DRIVER SCHEMAS =========================
+
+
+class DriverCreateRequest(BaseModel):
+    """Request schema for creating a new driver"""
+
+    name: str = Field(..., min_length=1, max_length=100, description="Driver full name")
+    license_number: str = Field(
+        ..., min_length=8, max_length=13, description="License number (8-13 alphanumeric)"
+    )
+    phone: str = Field(..., min_length=10, max_length=10, description="Phone (exactly 10 digits)")
+    license_expiration_date: str = Field(..., description="License expiration date (ISO 8601)")
+    email: Optional[str] = Field(None, description="Email address (optional)")
+
+    @field_validator("license_number")
+    @classmethod
+    def validate_license_number(cls, v: str) -> str:
+        """Validate license_number is alphanumeric and convert to uppercase"""
+        if not v.isalnum():
+            raise ValueError("License number must be alphanumeric")
+        return v.upper()
+
+    @field_validator("phone")
+    @classmethod
+    def validate_phone(cls, v: str) -> str:
+        """Validate phone is exactly 10 digits"""
+        if not v.isdigit() or len(v) != 10:
+            raise ValueError("Phone must be exactly 10 digits")
+        return v
+
+    @field_validator("email")
+    @classmethod
+    def validate_email(cls, v: Optional[str]) -> Optional[str]:
+        """Validate email format if provided"""
+        if v:
+            import re
+
+            pattern = r"^[\w\.-]+@[\w\.-]+\.\w+$"
+            if not re.match(pattern, v):
+                raise ValueError("Invalid email format")
+        return v
+
+
+class DriverResponse(BaseModel):
+    """Response schema for a driver"""
+
+    id: str = Field(..., description="Driver ID (UUID)")
+    name: str = Field(..., description="Driver full name")
+    license_number: str = Field(..., description="License number")
+    phone: str = Field(..., description="Phone number")
+    license_expiration_date: str = Field(..., description="License expiration date")
+    email: Optional[str] = Field(None, description="Email address")
+    status: DriverStatus = Field(..., description="Driver status")
+    created_at: str = Field(..., description="Creation timestamp (ISO 8601 UTC)")
+    updated_at: str = Field(..., description="Last update timestamp (ISO 8601 UTC)")
+
+    class Config:
+        """Pydantic config"""
+
+        from_attributes = True
+
+
+class DriverUpdateRequest(BaseModel):
+    """Request schema for updating a driver (all fields optional)"""
+
+    name: Optional[str] = Field(None, description="Driver full name (max 100 chars)")
+    status: Optional[DriverStatus] = Field(None, description="Driver status")
+    email: Optional[str] = Field(None, description="Email address")
+    phone: Optional[str] = Field(None, description="Phone (10 digits)")
+    license_number: Optional[str] = Field(None, description="License number (8-13 chars)")
+    license_expiration_date: Optional[str] = Field(None, description="License expiration date")
+
+    @field_validator("license_number")
+    @classmethod
+    def validate_license_number(cls, v: Optional[str]) -> Optional[str]:
+        """Validate license_number when provided"""
+        if v:
+            if not v.isalnum() or len(v) < 8 or len(v) > 13:
+                raise ValueError("License number must be 8-13 alphanumeric characters")
+            return v.upper()
+        return v
+
+    @field_validator("phone")
+    @classmethod
+    def validate_phone(cls, v: Optional[str]) -> Optional[str]:
+        """Validate phone when provided"""
+        if v:
+            if not v.isdigit() or len(v) != 10:
+                raise ValueError("Phone must be exactly 10 digits")
+            return v
+        return v
+
+    @field_validator("email")
+    @classmethod
+    def validate_email(cls, v: Optional[str]) -> Optional[str]:
+        """Validate email format when provided"""
+        if v:
+            import re
+
+            pattern = r"^[\w\.-]+@[\w\.-]+\.\w+$"
+            if not re.match(pattern, v):
+                raise ValueError("Invalid email format")
+        return v
+
+
+# ========================= ASSIGNMENT SCHEMAS =========================
+
+
+class DriverSnapshot(BaseModel):
+    """Embedded driver snapshot in assignment"""
+
+    name: str = Field(..., description="Driver name")
+    license_number: str = Field(..., description="License number")
+    email: Optional[str] = Field(None, description="Email")
+    status: DriverStatus = Field(..., description="Driver status")
+
+
+class VehicleSnapshot(BaseModel):
+    """Embedded vehicle snapshot in assignment"""
+
+    marca: str = Field(..., description="Vehicle brand")
+    modelo: str = Field(..., description="Vehicle model")
+    tipo_vehiculo: VehicleType = Field(..., description="Vehicle type")
+    estado_vehiculo: VehicleStatus = Field(..., description="Vehicle status")
+
+
+class AssignmentCreateRequest(BaseModel):
+    """Request schema for creating a new assignment"""
+
+    driver_id: str = Field(..., description="Driver ID (UUID)")
+    vehicle_id: str = Field(..., description="Vehicle ID (UUID)")
+    start_date: str = Field(..., description="Assignment start date (ISO 8601 UTC)")
+    end_date: Optional[str] = Field(None, description="Assignment end date (ISO 8601 UTC, default start + 3 days)")
+    status: Optional[AssignmentStatus] = Field(None, description="Initial assignment status")
+
+
+class AssignmentResponse(BaseModel):
+    """Response schema for an assignment"""
+
+    id: str = Field(..., description="Assignment ID (UUID)")
+    driver_id: str = Field(..., description="Driver ID")
+    vehicle_id: str = Field(..., description="Vehicle ID")
+    driver: DriverSnapshot = Field(..., description="Embedded driver snapshot")
+    vehicle: VehicleSnapshot = Field(..., description="Embedded vehicle snapshot")
+    start_date: str = Field(..., description="Start date")
+    end_date: str = Field(..., description="End date")
+    status: AssignmentStatus = Field(..., description="Assignment status")
+    created_at: str = Field(..., description="Creation timestamp (ISO 8601 UTC)")
+    updated_at: str = Field(..., description="Last update timestamp (ISO 8601 UTC)")
+
+    class Config:
+        """Pydantic config"""
+
+        from_attributes = True
+
+
+class AssignmentUpdateRequest(BaseModel):
+    """Request schema for updating an assignment"""
+
+    status: Optional[AssignmentStatus] = Field(None, description="Assignment status")
+    start_date: Optional[str] = Field(None, description="Assignment start date (ISO 8601 UTC)")
+    end_date: Optional[str] = Field(None, description="Assignment end date (ISO 8601 UTC)")
+
+
 class VehicleCreateRequest(BaseModel):
     """Request schema for creating a new vehicle"""
 
@@ -56,33 +235,12 @@ class VehicleCreateRequest(BaseModel):
     @field_validator("placa")
     @classmethod
     def validate_placa(cls, v: str) -> str:
-        """Validate placa format: 3 letters + 3 numbers"""
-        if not v or len(v) != 6:
+        """Validate placa format"""
+        if len(v) != 6:
             raise ValueError("Placa must be exactly 6 characters")
         if not v[:3].isalpha() or not v[3:].isdigit():
-            raise ValueError("Placa format must be ABC123 (3 letters + 3 numbers)")
+            raise ValueError("Placa format must be ABC123")
         return v.upper()
-
-    @field_validator("anno")
-    @classmethod
-    def validate_anno(cls, v: int) -> int:
-        """Validate year is within acceptable range"""
-        from datetime import datetime as dt
-
-        current_year = dt.now().year
-        if v < 1990 or v > current_year:
-            raise ValueError(f"Year must be between 1990 and {current_year}")
-        return v
-
-    @field_validator("vigencia_seguro")
-    @classmethod
-    def validate_vigencia_seguro(cls, v: date) -> date:
-        """Validate insurance expiration is in the future"""
-        from datetime import date as d
-
-        if v <= d.today():
-            raise ValueError("Insurance expiration must be in the future")
-        return v
 
     @field_validator("ultima_verificacion")
     @classmethod
@@ -96,7 +254,7 @@ class VehicleCreateRequest(BaseModel):
 class VehicleResponse(BaseModel):
     """Response schema for a vehicle"""
 
-    id: str = Field(..., description="MongoDB ObjectId as string")
+    id: str = Field(..., description="Unique identifier (UUID, 32 hex chars)")
     placa: str = Field(..., description="License plate")
     numero_economico: str = Field(..., description="Fleet number")
     marca: str = Field(..., description="Vehicle brand")

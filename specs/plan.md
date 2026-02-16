@@ -38,10 +38,23 @@ FastAPI Routes Layer
 7. Service handles error or returns result
 8. Route returns HTTP response with status code
 
-## 3. Directory Structure
+## 3. Directory Structure (Updated for Day 3 - Skills + Frontend)
+
+⚠️ **Note:** Existing tests in backend/tests/ must maintain import paths after migration.
+
 ```
 project-root/
-├── specs/
+├── skills/                     (NEW - AI Skill Files)
+│   ├── backend-skill.md        (Backend development patterns)
+│   ├── frontend-skill.md       (Frontend vanilla HTML/CSS/JS patterns)
+│   └── qa-skill.md             (Testing standards and patterns)
+│
+├── interviews/                 (NEW - Interview Transcripts)
+│   ├── interview-backend.md    (Backend engineer interview)
+│   ├── interview-frontend.md   (Frontend engineer interview)
+│   └── interview-qa.md         (QA engineer interview)
+│
+├── specs/                      (EXISTING - Day 1-2 Documentation)
 │   ├── constitution.md
 │   ├── spec.md
 │   ├── plan.md
@@ -78,12 +91,27 @@ project-root/
 │   ├── test_vehicle_service.py (unit tests)
 │   ├── test_vehicle_repository.py (unit tests)
 │   └── test_vehicle_routes.py  (integration tests)
+├── frontend/                   (NEW - Day 3 Admin Interface)
+│   ├── index.html              (Dashboard page)
+│   ├── vehicles.html           (Vehicles CRUD page)
+│   ├── drivers.html            (Drivers CRUD page)
+│   ├── assignments.html        (Assignments CRUD page)
+│   ├── css/
+│   │   ├── main.css            (Global styles)
+│   │   ├── components.css      (Component styles)
+│   │   └── pages/              (Page-specific styles)
+│   └── js/
+│       ├── main.js             (App utilities)
+│       ├── api-client.js       (Fetch API wrapper)
+│       ├── components/         (Reusable components)
+│       └── pages/              (Page-specific logic)
 ├── docker-compose.yml
 ├── Dockerfile
 ├── requirements.txt
 ├── .env.example
 ├── README.md
 ├── prompts-log.md
+├── skill-adherence-report.md   (NEW - Self-evaluation)
 └── .gitignore
 
 ```

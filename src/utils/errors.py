@@ -110,6 +110,19 @@ class DatabaseError(APIError):
         )
 
 
+class ConflictError(APIError):
+    """Conflict error - 409 Conflict"""
+
+    def __init__(self, detail: str, extra_data: Optional[Dict[str, Any]] = None):
+        """Initialize ConflictError"""
+        super().__init__(
+            detail=detail,
+            error_code="CONFLICT",
+            status_code=409,
+            extra_data=extra_data,
+        )
+
+
 class ServiceUnavailableError(APIError):
     """Service unavailable - 503 Service Unavailable"""
 

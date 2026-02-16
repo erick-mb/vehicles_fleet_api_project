@@ -18,7 +18,7 @@ if 'src.main' in sys.modules:
     importlib.reload(sys.modules['src.main'])
 
 from fastapi.testclient import TestClient
-from bson import ObjectId
+from uuid import uuid4
 
 from src.main import app
 from src.services.vehicle_service import VehicleService
@@ -42,9 +42,11 @@ def sample_vehicle_id():
     repo = VehicleRepository()
     repo.vehicles_collection.delete_many({})
     
-    # Insert directly to avoid service layer validation complexity
+    # Create vehicle with UUID
     from datetime import datetime
+    vehicle_id = uuid4().hex
     vehicle_doc = {
+        "id": vehicle_id,
         "placa": "TST0001",
         "numero_economico": "E0001",
         "marca": "Test",
@@ -56,11 +58,13 @@ def sample_vehicle_id():
         "numero_serie": "SN001",
         "poliza_seguro": "POL001",
         "vigencia_seguro": "2025-12-31",
-        "fecha_alta": datetime.utcnow()
+        "fecha_alta": datetime.utcnow(),
+        "created_at": datetime.utcnow(),
+        "updated_at": datetime.utcnow()
     }
     
-    result = repo.vehicles_collection.insert_one(vehicle_doc)
-    return str(result.inserted_id)
+    repo.vehicles_collection.insert_one(vehicle_doc)
+    return vehicle_id
 
 
 class TestDeleteEndpoint:
@@ -75,7 +79,7 @@ class TestDeleteEndpoint:
     
     def test_delete_nonexistent_vehicle_returns_404(self, client):
         """Test deleting non-existent vehicle returns 404."""
-        fake_id = str(ObjectId())
+        fake_id = uuid4().hex
         response = client.delete(f"/api/v1/vehicles/{fake_id}")
         assert response.status_code == 404
         assert "error_code" in response.json()
@@ -113,8 +117,10 @@ class TestDeleteEndpoint:
         from datetime import datetime
         repo = VehicleRepository()
         
-        # Create two vehicles
-        v1_id = str(repo.vehicles_collection.insert_one({
+        # Create two vehicles with UUIDs
+        v1_id = uuid4().hex
+        repo.vehicles_collection.insert_one({
+            "id": v1_id,
             "placa": "TST0002",
             "numero_economico": "E0002",
             "marca": "Test",
@@ -126,10 +132,14 @@ class TestDeleteEndpoint:
             "numero_serie": "SN002",
             "poliza_seguro": "POL002",
             "vigencia_seguro": "2025-12-31",
-            "fecha_alta": datetime.utcnow()
-        }).inserted_id)
+            "fecha_alta": datetime.utcnow(),
+            "created_at": datetime.utcnow(),
+            "updated_at": datetime.utcnow()
+        })
         
-        v2_id = str(repo.vehicles_collection.insert_one({
+        v2_id = uuid4().hex
+        repo.vehicles_collection.insert_one({
+            "id": v2_id,
             "placa": "TST0003",
             "numero_economico": "E0003",
             "marca": "Test",
@@ -141,8 +151,10 @@ class TestDeleteEndpoint:
             "numero_serie": "SN003",
             "poliza_seguro": "POL003",
             "vigencia_seguro": "2025-12-31",
-            "fecha_alta": datetime.utcnow()
-        }).inserted_id)
+            "fecha_alta": datetime.utcnow(),
+            "created_at": datetime.utcnow(),
+            "updated_at": datetime.utcnow()
+        })
         
         # Delete first vehicle
         response1 = client.delete(f"/api/v1/vehicles/{v1_id}")
@@ -167,35 +179,41 @@ class TestDeleteEndpoint:
         assert response2.status_code == 404
     
     def test_delete_with_uppercase_hex_id(self, client):
-        """Test deleting with uppercase hex ObjectId."""
+        """Test deleting with uppercase hex UUID."""
         if not DatabaseConnection.is_connected():
             DatabaseConnection.connect()
         
         from datetime import datetime
         repo = VehicleRepository()
         
+        # Create vehicle with UUID
+        vehicle_id = uuid4().hex
+        unique_suffix = uuid4().hex[:8]
         vehicle_doc = {
-            "placa": "TST0004",
-            "numero_economico": "E0004",
+            "id": vehicle_id,
+            "placa": f"TST{unique_suffix}",
+            "numero_economico": f"E{unique_suffix}",
             "marca": "Test",
             "modelo": "Model",
             "anno": 2023,
             "tipo_vehiculo": "TRACTOR_TRUCK",
             "estado_vehiculo": "ACTIVE",
             "capacidad_carga_kg": 1000.0,
-            "numero_serie": "SN004",
-            "poliza_seguro": "POL004",
+            "numero_serie": f"SN{unique_suffix}",
+            "poliza_seguro": f"POL{unique_suffix}",
             "vigencia_seguro": "2025-12-31",
-            "fecha_alta": datetime.utcnow()
+            "fecha_alta": datetime.utcnow(),
+            "created_at": datetime.utcnow(),
+            "updated_at": datetime.utcnow()
         }
         
-        result = repo.vehicles_collection.insert_one(vehicle_doc)
+        repo.vehicles_collection.insert_one(vehicle_doc)
         
-        # Use uppercase ID
-        vehicle_id_upper = str(result.inserted_id).upper()
+        # Use uppercase ID (UUID hex is case-insensitive)
+        vehicle_id_upper = vehicle_id.upper()
         response = client.delete(f"/api/v1/vehicles/{vehicle_id_upper}")
         
-        # Should still work (ObjectId is case-insensitive hex)
+        # Should still work (hex is case-insensitive)
         assert response.status_code == 204
     
     def test_delete_with_special_characters_in_id_returns_400(self, client):
@@ -225,8 +243,10 @@ class TestDeleteEndpoint:
         from datetime import datetime
         repo = VehicleRepository()
         
-        # Create two vehicles
-        v1 = repo.vehicles_collection.insert_one({
+        # Create two vehicles with UUIDs
+        v1_id = uuid4().hex
+        repo.vehicles_collection.insert_one({
+            "id": v1_id,
             "placa": "TST0005",
             "numero_economico": "E0005",
             "marca": "Test",
@@ -238,10 +258,14 @@ class TestDeleteEndpoint:
             "numero_serie": "SN005",
             "poliza_seguro": "POL005",
             "vigencia_seguro": "2025-12-31",
-            "fecha_alta": datetime.utcnow()
+            "fecha_alta": datetime.utcnow(),
+            "created_at": datetime.utcnow(),
+            "updated_at": datetime.utcnow()
         })
         
-        v2 = repo.vehicles_collection.insert_one({
+        v2_id = uuid4().hex
+        repo.vehicles_collection.insert_one({
+            "id": v2_id,
             "placa": "TST0006",
             "numero_economico": "E0006",
             "marca": "Test",
@@ -253,11 +277,10 @@ class TestDeleteEndpoint:
             "numero_serie": "SN006",
             "poliza_seguro": "POL006",
             "vigencia_seguro": "2025-12-31",
-            "fecha_alta": datetime.utcnow()
+            "fecha_alta": datetime.utcnow(),
+            "created_at": datetime.utcnow(),
+            "updated_at": datetime.utcnow()
         })
-        
-        v1_id = str(v1.inserted_id)
-        v2_id = str(v2.inserted_id)
         
         # Delete v1
         response = client.delete(f"/api/v1/vehicles/{v1_id}")

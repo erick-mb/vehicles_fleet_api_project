@@ -47,20 +47,20 @@ def list_vehicles(
 
 @router.get("/vehicles/{vehicle_id}", response_model=VehicleResponse)
 def retrieve_vehicle(
-    vehicle_id: str = Path(..., description="Vehicle ID (ObjectId as string)"),
+    vehicle_id: str = Path(..., description="Vehicle ID (UUID, 32 hex chars)"),
 ) -> VehicleResponse:
     """
     Retrieve a single vehicle by ID.
     
     Parameters:
-    - vehicle_id: Vehicle ID (MongoDB ObjectId as string)
+    - vehicle_id: Vehicle ID (UUID, 32 hex chars)
     
     Returns:
     - Vehicle object with all fields
     
     Raises:
     - 404 Not Found: Vehicle not found
-    - 400 Bad Request: Invalid ObjectId format
+    - 400 Bad Request: Invalid UUID format
     """
     try:
         vehicle = service.get_vehicle(vehicle_id)
@@ -88,12 +88,24 @@ def create_vehicle(vehicle_data: VehicleCreateRequest) -> VehicleResponse:
     
     Raises:
     - 400 Bad Request: Validation error or duplicate key
+    - 409 Conflict: Duplicate placa or numero_economico
     """
     try:
         vehicle = service.create_vehicle(vehicle_data.model_dump())
         return vehicle
     except ValidationError as e:
-        raise HTTPException(status_code=400, detail=e.to_dict(), headers={"X-Error-Code": "VALIDATION_ERROR"})
+        # Check if this is a duplicate key error by checking the error message
+        error_dict = e.to_dict()
+        # The extra_data is spread into the response dict
+        # So check for duplicate key field names directly in error_dict or in the detail message
+        is_duplicate = (
+            ("placa" in error_dict) or 
+            ("numero_economico" in error_dict) or
+            ("duplicate" in str(e.detail).lower())
+        )
+        if is_duplicate:
+            raise HTTPException(status_code=409, detail=error_dict, headers={"X-Error-Code": "CONFLICT"})
+        raise HTTPException(status_code=400, detail=error_dict, headers={"X-Error-Code": "VALIDATION_ERROR"})
     except DatabaseError as e:
         raise HTTPException(status_code=500, detail=str(e))
     except Exception as e:
@@ -117,7 +129,8 @@ def update_vehicle(
     
     Raises:
     - 404 Not Found: Vehicle not found
-    - 400 Bad Request: Validation error, invalid ObjectId, or duplicate key
+    - 400 Bad Request: Validation error or invalid ID format
+    - 409 Conflict: Duplicate placa or numero_economico
     """
     try:
         # Get the request body as dict
@@ -130,7 +143,16 @@ def update_vehicle(
         vehicle = service.update_vehicle(vehicle_id, update_dict)
         return vehicle
     except ValidationError as e:
-        raise HTTPException(status_code=400, detail=e.to_dict())
+        # Check if this is a duplicate key error
+        error_dict = e.to_dict()
+        is_duplicate = (
+            ("placa" in error_dict) or 
+            ("numero_economico" in error_dict) or
+            ("duplicate" in str(e.detail).lower())
+        )
+        if is_duplicate:
+            raise HTTPException(status_code=409, detail=error_dict, headers={"X-Error-Code": "CONFLICT"})
+        raise HTTPException(status_code=400, detail=error_dict)
     except NotFoundError as e:
         raise HTTPException(status_code=404, detail=e.to_dict())
     except DatabaseError as e:

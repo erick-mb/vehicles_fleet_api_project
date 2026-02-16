@@ -13,7 +13,7 @@ Acceptance Criteria to verify:
 """
 
 import pytest
-from bson import ObjectId
+from uuid import uuid4
 from fastapi.testclient import TestClient
 
 
@@ -94,13 +94,13 @@ class TestT009RetrieveEndpoint:
 
     def test_retrieve_nonexistent_vehicle_returns_404(self, client):
         """Verify endpoint returns 404 when vehicle doesn't exist"""
-        fake_id = str(ObjectId())
+        fake_id = uuid4().hex
         response = client.get(f"/api/v1/vehicles/{fake_id}")
         assert response.status_code == 404
 
     def test_retrieve_nonexistent_vehicle_error_format(self, client):
         """Verify 404 response follows standard error format"""
-        fake_id = str(ObjectId())
+        fake_id = uuid4().hex
         response = client.get(f"/api/v1/vehicles/{fake_id}")
         data = response.json()
 

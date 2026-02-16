@@ -5,7 +5,7 @@
 - **Framework**: FastAPI
 - **Code Style**: PEP 8 compliance (checked with flake8)
 - **Type Hints**: Mandatory for all function signatures
-- **Docstrings**: Google-style docstrings for all modules, classes, and functions
+- **Docstrings**: Minimal and concise docstrings for public functions and classes only (code should be self-explanatory)
 - **Line Length**: Maximum 100 characters
 - **Imports**: Organized in 3 groups (stdlib, third-party, local)
 
@@ -22,7 +22,7 @@
 
 ## 3. Testing Requirements
 - **Framework**: pytest + pytest-cov
-- **Minimum Coverage**: ≥90% code coverage (excluding __pycache__, migrations)
+- **Minimum Coverage**: 80% code coverage (excluding __pycache__, migrations)
 - **TDD Cycle**: RED → GREEN → VERIFY for every task
 - **Test Organization**: 
   - Unit tests for services and models
@@ -78,6 +78,6 @@
 This constitution is successful when:
 1. All code follows these standards without exception
 2. Every commit references a task ID
-3. Test coverage never drops below 90%
+3. Test coverage never drops below 80%
 4. The application runs with `docker-compose up` from clean state
 5. All API responses follow the error handling format

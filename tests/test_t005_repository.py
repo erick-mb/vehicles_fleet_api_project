@@ -14,7 +14,7 @@ Acceptance Criteria to verify:
 """
 
 import pytest
-from bson import ObjectId
+from uuid import uuid4
 
 
 class TestT005VehicleRepository:
@@ -57,10 +57,10 @@ class TestT005VehicleRepository:
         inserted_id = repository.create(sample_vehicle)
         
         assert inserted_id is not None
-        assert isinstance(inserted_id, ObjectId)
+        assert isinstance(inserted_id, str)
         
         # Verify document was inserted
-        found = repository.vehicles_collection.find_one({"_id": inserted_id})
+        found = repository.vehicles_collection.find_one({"id": inserted_id})
         assert found is not None
         assert found["placa"] == "ABC123"
 
@@ -76,16 +76,16 @@ class TestT005VehicleRepository:
         """Verify find_by_id() raises NotFoundError for non-existent ID"""
         from src.utils.errors import NotFoundError
         
-        fake_id = ObjectId()
+        fake_id = uuid4().hex
         with pytest.raises(NotFoundError):
             repository.find_by_id(fake_id)
 
     def test_find_by_id_with_string_id(self, repository, sample_vehicle):
-        """Verify find_by_id() handles string ObjectId conversion"""
+        """Verify find_by_id() handles string UUID"""
         inserted_id = repository.create(sample_vehicle)
         
-        # Pass ObjectId as string
-        vehicle = repository.find_by_id(str(inserted_id))
+        # UUID already is a string
+        vehicle = repository.find_by_id(inserted_id)
         assert vehicle is not None
         assert vehicle["placa"] == "ABC123"
 
@@ -139,11 +139,11 @@ class TestT005VehicleRepository:
         assert updated["placa"] == "ABC123"  # unchanged field
 
     def test_update_with_string_id(self, repository, sample_vehicle):
-        """Verify update() handles string ObjectId conversion"""
+        """Verify update() handles string UUID"""
         inserted_id = repository.create(sample_vehicle)
         
         update_data = {"marca": "Volvo"}
-        updated = repository.update(str(inserted_id), update_data)
+        updated = repository.update(inserted_id, update_data)
         
         assert updated is not None
         assert updated["marca"] == "Volvo"
@@ -156,20 +156,20 @@ class TestT005VehicleRepository:
         assert result is True
         
         # Verify document was deleted
-        found = repository.vehicles_collection.find_one({"_id": inserted_id})
+        found = repository.vehicles_collection.find_one({"id": inserted_id})
         assert found is None
 
     def test_delete_nonexistent_returns_false(self, repository):
         """Verify delete() returns False for non-existent document"""
-        fake_id = ObjectId()
+        fake_id = uuid4().hex
         result = repository.delete(fake_id)
         assert result is False
 
     def test_delete_with_string_id(self, repository, sample_vehicle):
-        """Verify delete() handles string ObjectId conversion"""
+        """Verify delete() handles string UUID"""
         inserted_id = repository.create(sample_vehicle)
         
-        result = repository.delete(str(inserted_id))
+        result = repository.delete(inserted_id)
         assert result is True
 
     def test_placa_unique_index_enforced(self, repository, sample_vehicle):

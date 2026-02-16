@@ -16,11 +16,22 @@ class DatabaseConnection:
     @classmethod
     def _get_connection_url(cls) -> str:
         """
-        Get MongoDB connection URL from settings.
+        Get MongoDB connection URL from settings or environment.
+        Tries localhost first for local development/testing.
         
         Returns:
             str: MongoDB connection URL
         """
+        import os
+        # Check for test database URL in environment first
+        test_url = os.getenv("MONGODB_TEST_URL")
+        if test_url:
+            return test_url
+        # Check if running tests with localhost override
+        mongodb_url = os.getenv("MONGODB_URL")
+        if mongodb_url:
+            return mongodb_url
+        # Fall back to settings
         return settings.mongodb_url
 
     @classmethod

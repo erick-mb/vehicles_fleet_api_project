@@ -2,7 +2,6 @@
 
 from typing import List, Tuple, Dict, Any, Optional
 from pymongo.errors import DuplicateKeyError
-from bson import ObjectId
 
 from src.repositories.vehicle_repository import VehicleRepository
 from src.utils.errors import ValidationError, NotFoundError, DatabaseError
@@ -106,6 +105,37 @@ class VehicleService:
 
         return validated
 
+    def _format_vehicle(self, vehicle: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        Format vehicle response by removing _id and converting datetimes to ISO strings.
+
+        Args:
+            vehicle: Raw vehicle document from repository
+
+        Returns:
+            dict: Formatted vehicle data
+        """
+        from datetime import datetime
+        
+        formatted = {}
+        
+        for key, value in vehicle.items():
+            # Skip MongoDB's _id field
+            if key == "_id":
+                continue
+            
+            # Convert datetime objects to ISO8601 strings with Z suffix
+            if isinstance(value, datetime):
+                iso_string = value.isoformat()
+                # Add 'Z' suffix to indicate UTC if not already present
+                if 'Z' not in iso_string and '+' not in iso_string:
+                    iso_string = iso_string + 'Z'
+                formatted[key] = iso_string
+            else:
+                formatted[key] = value
+        
+        return formatted
+
     def create_vehicle(self, data: Dict[str, Any]) -> Dict[str, Any]:
         """
         Create a new vehicle with validation.
@@ -162,10 +192,10 @@ class VehicleService:
         Get vehicle by ID.
 
         Args:
-            vehicle_id: Vehicle ID (string or ObjectId)
+            vehicle_id: Vehicle ID (UUID, 32 hex chars)
 
         Returns:
-            dict: Vehicle data with id field
+            dict: Vehicle data
 
         Raises:
             NotFoundError: If vehicle not found
@@ -174,10 +204,8 @@ class VehicleService:
         """
         try:
             vehicle = self.repository.find_by_id(vehicle_id)
-            # Convert _id to id for response
-            vehicle["id"] = str(vehicle.pop("_id", vehicle_id))
-            return vehicle
-        except NotFoundError:
+            return self._format_vehicle(vehicle)
+        except (NotFoundError, ValidationError):
             raise
         except ValueError as e:
             raise ValidationError(
@@ -186,7 +214,7 @@ class VehicleService:
             )
         except DatabaseError as e:
             # Check if it's an invalid format error and convert to ValidationError
-            if "Invalid ObjectId format" in str(e):
+            if "Invalid UUID format" in str(e):
                 raise ValidationError(
                     detail="Invalid vehicle ID format",
                     extra_data={"id": vehicle_id},
@@ -215,14 +243,9 @@ class VehicleService:
         """
         try:
             vehicles, total = self.repository.find_all(limit=limit, offset=offset)
-            
-            # Convert _id to id for all vehicles
-            result = []
-            for vehicle in vehicles:
-                vehicle["id"] = str(vehicle.pop("_id", ""))
-                result.append(vehicle)
-            
-            return result, total
+            # Format all vehicles to exclude _id and convert datetimes
+            formatted_vehicles = [self._format_vehicle(v) for v in vehicles]
+            return formatted_vehicles, total
         except Exception as e:
             raise DatabaseError(f"Failed to list vehicles: {str(e)}")
 
@@ -250,12 +273,14 @@ class VehicleService:
             # Validate only the fields being updated
             validated = self._validate_vehicle_data(data, full=False)
             
+            # Add updated_at timestamp
+            from datetime import datetime
+            validated["updated_at"] = datetime.utcnow()
+            
             # Update in repository
             updated = self.repository.update(vehicle_id, validated)
             
-            # Convert _id to id for response
-            updated["id"] = str(updated.pop("_id", vehicle_id))
-            return updated
+            return self._format_vehicle(updated)
         except ValidationError:
             raise
         except NotFoundError:
@@ -284,7 +309,7 @@ class VehicleService:
             )
         except DatabaseError as e:
             # Check if it's an invalid format error and convert to ValidationError
-            if "Invalid ObjectId format" in str(e):
+            if "Invalid UUID format" in str(e):
                 raise ValidationError(
                     detail="Invalid vehicle ID format",
                     extra_data={"id": vehicle_id},

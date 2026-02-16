@@ -16,7 +16,7 @@ Acceptance Criteria to verify:
 
 import pytest
 from datetime import date
-from bson import ObjectId
+from uuid import uuid4
 
 
 class TestT007VehicleService:
@@ -138,7 +138,7 @@ class TestT007VehicleService:
         """Verify get_vehicle() raises NotFoundError for invalid ID"""
         from src.utils.errors import NotFoundError
         
-        fake_id = str(ObjectId())
+        fake_id = uuid4().hex
         with pytest.raises(NotFoundError):
             service.get_vehicle(fake_id)
 
@@ -205,7 +205,7 @@ class TestT007VehicleService:
         """Verify update_vehicle() raises NotFoundError for invalid ID"""
         from src.utils.errors import NotFoundError
         
-        fake_id = str(ObjectId())
+        fake_id = uuid4().hex
         with pytest.raises(NotFoundError):
             service.update_vehicle(fake_id, {"marca": "New"})
 
@@ -225,7 +225,7 @@ class TestT007VehicleService:
         """Verify delete_vehicle() raises NotFoundError for invalid ID"""
         from src.utils.errors import NotFoundError
         
-        fake_id = str(ObjectId())
+        fake_id = uuid4().hex
         with pytest.raises(NotFoundError):
             service.delete_vehicle(fake_id)
 

@@ -16,7 +16,7 @@ Acceptance Criteria to verify:
 """
 
 import pytest
-from bson import ObjectId
+from uuid import uuid4
 from fastapi.testclient import TestClient
 
 
@@ -119,7 +119,7 @@ class TestT011UpdateEndpoint:
 
     def test_update_nonexistent_vehicle_returns_404(self, client):
         """Verify 404 Not Found when vehicle doesn't exist"""
-        fake_id = str(ObjectId())
+        fake_id = uuid4().hex
         response = client.put(f"/api/v1/vehicles/{fake_id}", json={"marca": "Volvo"})
         assert response.status_code == 404
 
@@ -134,7 +134,7 @@ class TestT011UpdateEndpoint:
     def test_update_vehicle_cannot_update_id(self, client, setup_vehicles):
         """Verify _id cannot be updated"""
         vehicle_id = setup_vehicles[0]["id"]
-        fake_id = str(ObjectId())
+        fake_id = uuid4().hex
         update_data = {"id": fake_id, "marca": "Volvo"}
 
         response = client.put(f"/api/v1/vehicles/{vehicle_id}", json=update_data)

@@ -9,7 +9,7 @@ from fastapi.exceptions import RequestValidationError, HTTPException
 from src.config import settings
 from src.utils.database import DatabaseConnection
 from src.utils.errors import APIError, ValidationError
-from src.routes import health, test_endpoints, vehicles
+from src.routes import health, test_endpoints, vehicles, drivers, assignments
 
 
 @asynccontextmanager
@@ -116,6 +116,8 @@ async def general_exception_handler(request: Request, exc: Exception):
 app.include_router(health.router)
 app.include_router(test_endpoints.router)
 app.include_router(vehicles.router)
+app.include_router(drivers.router)
+app.include_router(assignments.router)
 
 
 if __name__ == "__main__":
